@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>초등 독서 게임 - 내 짝꿍을 찾아줘!</title>
+    <style>
+        /* style.css - 최종 완성본 */
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Jua', 'Nanum Gothic', sans-serif;
+            background-color: #f0f8ff;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* 헤더 & 컨트롤 */
+        header {
+            flex: 0 0 auto;
+            padding: 1vh 0;
+            background: #e3f2fd;
+            border-bottom: 3px solid #90CAF9;
+        }
+
+        .main-title {
+            font-size: 5vh;
+            color: #FF5722;
+            margin: 0.5vh 0;
+            text-shadow: 2px 2px 0 #FFF;
+        }
+
+        .controls-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1vh;
+        }
+
+        .step-group {
+            background: white;
+            padding: 0.8vh 2vh;
+            border-radius: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-label {
+            font-size: 2vh;
+            font-weight: bold;
+            color: #555;
+            background: #eee;
+            padding: 0.5vh 1vh;
+            border-radius: 8px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* 버튼 스타일 */
+        button { border: none; cursor: pointer; font-family: inherit; }
+
+        .topic-btn {
+            font-size: 2vh;
+            padding: 0.8vh 1.5vh;
+            background-color: white;
+            border: 2px solid #ddd;
+            border-radius: 15px;
+            color: #555;
+            transition: 0.2s;
+        }
+
+        .topic-btn:hover { background-color: #f5f5f5; }
+
+        .topic-btn.active {
+            background-color: #FF9800;
+            color: white;
+            border-color: #F57C00;
+            transform: scale(1.05);
+            font-weight: bold;
+        }
+
+        .mode-btn {
+            font-size: 2vh;
+            padding: 0.8vh 2vh;
+            background-color: #90CAF9;
+            color: white;
+            border-radius: 20px;
+            margin: 0 5px;
+        }
+
+        .mode-btn.active {
+            background-color: #1565C0;
+            border: 2px solid #FFD700;
+            transform: scale(1.05);
+        }
+
+        /* 게임판 */
+        #game-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2vh;
+        }
+
+        #game-board {
+            display: grid;
+            gap: 1.5vh;
+            width: 100%;
+            height: 100%;
+            max-width: 160vh;
+        }
+
+        /* 카드 */
+        .card {
+            background-color: #FFD700;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            font-size: 0;
+            color: transparent;
+            transition: transform 0.2s;
+        }
+
+        .card.flipped, .card.matched {
+            background-color: #fff;
+            border: 3px solid #FFD700;
+            font-size: clamp(1rem, 3.5vmin, 2.5rem);
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        .card.matched {
+            background-color: #E0F7FA;
+            border-color: #00BCD4;
+            color: #006064;
+        }
+
+        /* 하단 */
+        footer {
+            flex: 0 0 auto;
+            padding: 2vh;
+            background: #e3f2fd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+        }
+
+        #start-btn {
+            font-size: 3.5vh;
+            padding: 1vh 4vh;
+            border-radius: 50px;
+            background-color: #FF5722;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        #start-btn:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        #timer-box {
+            font-size: 3.5vh;
+            font-weight: bold;
+            background: white;
+            padding: 1vh 2vh;
+            border-radius: 10px;
+            min-width: 150px;
+        }
+
+        /* 결과 화면 */
+        #result-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255,255,255,0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        #result-screen.hidden { display: none; }
+
+        .result-content { text-align: center; animation: bounceIn 0.5s; }
+        @keyframes bounceIn { 0% { transform: scale(0.5); } 100% { transform: scale(1); } }
+
+        .congrats-text { font-size: 8vh; margin-bottom: 2vh; }
+        .score-text { font-size: 5vh; margin-bottom: 5vh; color: #333; }
+        #final-time { color: #2196F3; font-weight: bold; }
+
+        #restart-btn {
+            font-size: 4vh;
+            padding: 2vh 5vh;
+            background-color: #4CAF50;
+            color: white;
+            border-radius: 50px;
+        }
+        #restart-btn:hover { background-color: #43A047; transform: scale(1.05); }
+
+        /* 실패 시 텍스트 색상 변경용 클래스 */
+        .fail-text { color: #F44336 !important; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 class="main-title">🕵️‍♀️ 내 짝꿍을 찾아줘!</h1>
+        
+        <div class="controls-wrapper">
+            <div class="step-group" id="step-1">
+                <span class="step-label">1단계: 주제</span>
+                <div class="topic-controls">
+                    <button id="topic-fairy" class="topic-btn">전래동화</button>
+                    <button id="topic-world" class="topic-btn">세계명작</button>
+                    <button id="topic-proverb" class="topic-btn">속담 톡톡</button>
+                    <button id="topic-history" class="topic-btn">한국사 위인</button>
+                </div>
+            </div>
+
+            <div class="step-group hidden" id="step-2">
+                <span class="step-label">2단계: 난이도</span>
+                <div class="mode-controls">
+                    <button id="easy-btn" class="mode-btn">쉬움 (4x4)</button>
+                    <button id="hard-btn" class="mode-btn">어려움 (6x6)</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="game-container">
+        <div id="game-board">
+            </div>
+    </div>
+
+    <footer>
+        <button id="start-btn">게임 시작 ▶</button>
+        <div id="timer-box">
+            ⏱ <span id="timer-val">0</span> / 240초
+        </div>
+    </footer>
+
+    <div id="result-screen" class="hidden">
+        <div class="result-content">
+            <h1 id="result-title" class="congrats-text">🎉 참 잘했어요! 🎉</h1>
+            <p class="score-text"><span id="result-msg">기록: </span> <span id="final-time">0</span>초</p>
+            <button id="restart-btn">처음으로 돌아가기 🏠</button>
+        </div>
+    </div>
+
+    <script>
+        // --- data.js 내용 시작 ---
+        const fairyTaleData = [
+          { id: 1, text: "👧 심청이", pairId: 1 },
+          { id: 2, text: "🌸 연꽃", pairId: 1 },
+          { id: 3, text: "👦 흥부", pairId: 2 },
+          { id: 4, text: "🎃 박", pairId: 2 },
+          { id: 5, text: "🐢 거북이", pairId: 3 },
+          { id: 6, text: "🐇 토끼", pairId: 3 },
+          { id: 7, text: "🌞 해님", pairId: 4 },
+          { id: 8, text: "🌙 달님", pairId: 4 },
+          { id: 9, text: "🧚‍♀️ 선녀", pairId: 5 },
+          { id: 10, text: "👦 나무꾼", pairId: 5 },
+          { id: 11, text: "👧 콩쥐", pairId: 6 },
+          { id: 12, text: "🏺 깨진 독", pairId: 6 },
+          { id: 13, text: "👹 도깨비", pairId: 7 },
+          { id: 14, text: "🥖 방망이", pairId: 7 },
+          { id: 15, text: "🐯 호랑이", pairId: 8 },
+          { id: 16, text: "🍂 곶감", pairId: 8 },
+          { id: 17, text: "👺 혹부리", pairId: 9 },
+          { id: 18, text: "👴 영감", pairId: 9 },
+          { id: 19, text: "👧 성춘향", pairId: 10 },
+          { id: 20, text: "👦 이몽룡", pairId: 10 },
+          { id: 21, text: "👴 망태 할배", pairId: 11 },
+          { id: 22, text: "🎒 망태기", pairId: 11 },
+          { id: 23, text: "🐍 구렁이", pairId: 12 },
+          { id: 24, text: "🐧 까치", pairId: 12 },
+          { id: 25, text: "👧 직녀", pairId: 13 },
+          { id: 26, text: "👦 견우", pairId: 13 },
+          { id: 27, text: "👵 할머니", pairId: 14 },
+          { id: 28, text: "🥣 팥죽", pairId: 14 },
+          { id: 29, text: "🪓 금도끼", pairId: 15 },
+          { id: 30, text: "🪓 은도끼", pairId: 15 },
+          { id: 31, text: "🐲 용왕님", pairId: 16 },
+          { id: 32, text: "🐰 토끼 간", pairId: 16 },
+          { id: 33, text: "👧 콩쥐", pairId: 17 },
+          { id: 34, text: "👧 팥쥐", pairId: 17 },
+          { id: 35, text: "👺 빨간 부채", pairId: 18 },
+          { id: 36, text: "👺 파란 부채", pairId: 18 },
+        ];
+
+        const worldMasterpieceData = [
+          { id: 1, text: "🤥 피노키오", pairId: 1 },
+          { id: 2, text: "🤥 길어진 코", pairId: 1 },
+          { id: 3, text: "🍎 백설공주", pairId: 2 },
+          { id: 4, text: "👸 난장이", pairId: 2 },
+          { id: 5, text: "👠 신데렐라", pairId: 3 },
+          { id: 6, text: "🕛 유리구두", pairId: 3 },
+          { id: 7, text: "🧚 팅커벨", pairId: 4 },
+          { id: 8, text: "🐊 피터팬", pairId: 4 },
+          { id: 9, text: "🧜‍♀️ 인어공주", pairId: 5 },
+          { id: 10, text: "🫧 물거품", pairId: 5 },
+          { id: 11, text: "🧞‍♂️ 알라딘", pairId: 6 },
+          { id: 12, text: "🪔 요술램프", pairId: 6 },
+          { id: 13, text: "🌹 어린왕자", pairId: 7 },
+          { id: 14, text: "🦊 사막여우", pairId: 7 },
+          { id: 15, text: "🐇 앨리스", pairId: 8 },
+          { id: 16, text: "⏱ 시계 토끼", pairId: 8 },
+          { id: 17, text: "👠 도로시", pairId: 9 },
+          { id: 18, text: "🦁 사자", pairId: 9 },
+          { id: 19, text: "🍪 헨젤과 그레텔", pairId: 10 },
+          { id: 20, text: "🏠 과자집", pairId: 10 },
+          { id: 21, text: "🦢 미운오리새끼", pairId: 11 },
+          { id: 22, text: "🦢 백조", pairId: 11 },
+          { id: 23, text: "🕯 성냥팔이 소녀", pairId: 12 },
+          { id: 24, text: "🔥 성냥", pairId: 12 },
+          { id: 25, text: "👦 잭", pairId: 13 },
+          { id: 26, text: "🌱 콩나무", pairId: 13 },
+          { id: 27, text: "🐺 늑대", pairId: 14 },
+          { id: 28, text: "👒 빨간 모자", pairId: 14 },
+          { id: 29, text: "🐷 아기 돼지", pairId: 15 },
+          { id: 30, text: "🧱 벽돌집", pairId: 15 },
+          { id: 31, text: "🏰 라푼젤", pairId: 16 },
+          { id: 32, text: "💇‍♀️ 긴 머리카락", pairId: 16 },
+          { id: 33, text: "🐸 개구리 왕자", pairId: 17 },
+          { id: 34, text: "👑 황금 공", pairId: 17 },
+          { id: 35, text: "🚶‍♂️ 걸리버", pairId: 18 },
+          { id: 36, text: "🤏 소인국", pairId: 18 },
+        ];
+
+        const proverbData = [
+          { id: 1, text: "🗣️ 가는 말이 고와야", pairId: 1 },
+          { id: 2, text: "🗣️ 오는 말이 곱다", pairId: 1 },
+          { id: 3, text: "🕯️ 등잔 밑이", pairId: 2 },
+          { id: 4, text: "🌑 어둡다", pairId: 2 },
+          { id: 5, text: "🦵 가는 날이", pairId: 3 },
+          { id: 6, text: "🥤 장날이다", pairId: 3 },
+          { id: 7, text: "🐮 소 잃고", pairId: 4 },
+          { id: 8, text: "🏚️ 외양간 고친다", pairId: 4 },
+          { id: 9, text: "💎 구슬이 서 말이라도", pairId: 5 },
+          { id: 10, text: "🧵 꿰어야 보배", pairId: 5 },
+          { id: 11, text: "🔨 공든 탑이", pairId: 6 },
+          { id: 12, text: "🪓 무너지랴", pairId: 6 },
+          { id: 13, text: "🐯 호랑이도 제 말 하면", pairId: 7 },
+          { id: 14, text: "🐾 온다", pairId: 7 },
+          { id: 15, text: "🥒 오르지 못할 나무", pairId: 8 },
+          { id: 16, text: "🙅‍♂️ 쳐다보지도 마라", pairId: 8 },
+          { id: 17, text: "🐸 우물 안", pairId: 9 },
+          { id: 18, text: "🐸 개구리", pairId: 9 },
+          { id: 19, text: "⛰️ 티끌 모아", pairId: 10 },
+          { id: 20, text: "⛰️ 태산", pairId: 10 },
+          { id: 21, text: "📝 서당 개 삼 년이면", pairId: 11 },
+          { id: 22, text: "🍜 풍월을 읊는다", pairId: 11 },
+          { id: 23, text: "👅 발 없는 말이", pairId: 12 },
+          { id: 24, text: "🏃 천 리 간다", pairId: 12 },
+          { id: 25, text: "🦐 고래 싸움에", pairId: 13 },
+          { id: 26, text: "🦐 새우 등 터진다", pairId: 13 },
+          { id: 27, text: "🔨 낫 놓고", pairId: 14 },
+          { id: 28, text: "🔠 기역 자도 모른다", pairId: 14 },
+          { id: 29, text: "👃 꿩 먹고", pairId: 15 },
+          { id: 30, text: "🥚 알 먹고", pairId: 15 },
+          { id: 31, text: "🧂 짚신도", pairId: 16 },
+          { id: 32, text: "👠 짝이 있다", pairId: 16 },
+          { id: 33, text: "💊 병 주고", pairId: 17 },
+          { id: 34, text: "💊 약 준다", pairId: 17 },
+          { id: 35, text: "💧 윗물이 맑아야", pairId: 18 },
+          { id: 36, text: "💧 아랫물이 맑다", pairId: 18 },
+        ];
+
+        const historyData = [
+          { id: 1, text: "👑 세종대왕", pairId: 1 },
+          { id: 2, text: "📖 훈민정음", pairId: 1 },
+          { id: 3, text: "⚔️ 이순신", pairId: 2 },
+          { id: 4, text: "🐢 거북선", pairId: 2 },
+          { id: 5, text: "🌑 장영실", pairId: 3 },
+          { id: 6, text: "☔ 측우기", pairId: 3 },
+          { id: 7, text: "🌿 허준", pairId: 4 },
+          { id: 8, text: "📚 동의보감", pairId: 4 },
+          { id: 9, text: "🏴 유관순", pairId: 5 },
+          { id: 10, text: "🇰🇷 대한독립만세", pairId: 5 },
+          { id: 11, text: "🗺️ 김정호", pairId: 6 },
+          { id: 12, text: "🗺️ 대동여지도", pairId: 6 },
+          { id: 13, text: "💣 안중근", pairId: 7 },
+          { id: 14, text: "🔫 하얼빈 의거", pairId: 7 },
+          { id: 15, text: "🦁 광개토대왕", pairId: 8 },
+          { id: 16, text: "🌏 만주 벌판", pairId: 8 },
+          { id: 17, text: "🍙 김구", pairId: 9 },
+          { id: 18, text: "🏛️ 임시정부", pairId: 9 },
+          { id: 19, text: "🪙 신사임당", pairId: 10 },
+          { id: 20, text: "🐞 초충도", pairId: 10 },
+          { id: 21, text: "🩸 정약용", pairId: 11 },
+          { id: 22, text: "🏗️ 거중기", pairId: 11 },
+          { id: 23, text: "🌸 선덕여왕", pairId: 12 },
+          { id: 24, text: "🔭 첨성대", pairId: 12 },
+          { id: 25, text: "🎼 우륵", pairId: 13 },
+          { id: 26, text: "🎸 가야금", pairId: 13 },
+          { id: 27, text: "🖌️ 한석봉", pairId: 14 },
+          { id: 28, text: "🌑 떡 썰기", pairId: 14 },
+          { id: 29, text: "🐂 원효대사", pairId: 15 },
+          { id: 30, text: "💀 해골물", pairId: 15 },
+          { id: 31, text: "💍 논개", pairId: 16 },
+          { id: 32, text: "🌊 가락지", pairId: 16 },
+          { id: 33, text: "🤴 단군왕검", pairId: 17 },
+          { id: 34, text: "🐻 곰과 마늘", pairId: 17 },
+          { id: 35, text: "🐎 곽재우", pairId: 18 },
+          { id: 36, text: "🔴 홍의장군", pairId: 18 },
+        ];
+        // --- data.js 내용 끝 ---
+
+        // --- game.js 내용 시작 ---
+        const gameBoard = document.getElementById('game-board');
+        const timerElement = document.getElementById('timer-val');
+        const startBtn = document.getElementById('start-btn');
+        const easyBtn = document.getElementById('easy-btn');
+        const hardBtn = document.getElementById('hard-btn');
+
+        const resultScreen = document.getElementById('result-screen');
+        const resultTitle = document.getElementById('result-title');
+        const resultMsg = document.getElementById('result-msg');
+        const finalTimeSpan = document.getElementById('final-time');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const topicFairyBtn = document.getElementById('topic-fairy');
+        const topicWorldBtn = document.getElementById('topic-world');
+        const topicProverbBtn = document.getElementById('topic-proverb');
+        const topicHistoryBtn = document.getElementById('topic-history');
+
+        const step2Group = document.getElementById('step-2');
+
+        let flippedCards = [];
+        let matchedCount = 0;
+        let time = 0;
+        let timerInterval;
+        let gameState = 'IDLE'; 
+        let currentMode = 4;
+        let totalPairs = 0;
+        let currentData = [];
+        let currentDataSet = null; 
+
+        const TIME_LIMIT = 240; // 4분
+
+        function init() {
+            topicFairyBtn.classList.remove('active');
+            topicWorldBtn.classList.remove('active');
+            topicProverbBtn.classList.remove('active');
+            topicHistoryBtn.classList.remove('active');
+            
+            step2Group.classList.add('hidden');
+            
+            gameBoard.innerHTML = '<div style="font-size: 3vh; color: #888; margin-top: 15vh;">👆 1단계: 주제를 먼저 골라주세요!</div>';
+            startBtn.disabled = true;
+            startBtn.innerText = "주제를 선택하세요";
+            startBtn.style.backgroundColor = "#ccc";
+        }
+
+        function setTopic(topic) {
+            if (gameState !== 'IDLE') return;
+
+            topicFairyBtn.classList.remove('active');
+            topicWorldBtn.classList.remove('active');
+            topicProverbBtn.classList.remove('active');
+            topicHistoryBtn.classList.remove('active');
+
+            if (topic === 'fairy') {
+                currentDataSet = fairyTaleData;
+                topicFairyBtn.classList.add('active');
+            } else if (topic === 'world') {
+                currentDataSet = worldMasterpieceData;
+                topicWorldBtn.classList.add('active');
+            } else if (topic === 'proverb') {
+                currentDataSet = proverbData;
+                topicProverbBtn.classList.add('active');
+            } else if (topic === 'history') {
+                currentDataSet = historyData;
+                topicHistoryBtn.classList.add('active');
+            }
+
+            step2Group.classList.remove('hidden');
+            setMode(4);
+        }
+
+        function setMode(mode) {
+            if (!currentDataSet) return;
+            if (gameState !== 'IDLE') return;
+
+            currentMode = mode;
+            easyBtn.classList.toggle('active', mode === 4);
+            hardBtn.classList.toggle('active', mode === 6);
+
+            const count = (mode === 4) ? 8 : 18; 
+            currentData = currentDataSet.slice(0, count * 2);
+            totalPairs = count;
+
+            gameBoard.style.gridTemplateColumns = `repeat(${mode}, 1fr)`;
+            renderBoard(true); 
+            
+            startBtn.innerText = "게임 시작 ▶";
+            startBtn.disabled = false;
+            startBtn.style.backgroundColor = "#FF5722";
+            timerElement.innerText = "0";
+            time = 0;
+        }
+
+        function renderBoard(doShuffle = false) {
+            gameBoard.innerHTML = ''; 
+            if (doShuffle) {
+                currentData.sort(() => Math.random() - 0.5);
+            }
+
+            currentData.forEach(data => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.classList.add('flipped'); 
+                card.dataset.id = data.id;
+                card.dataset.pairId = data.pairId;
+                card.innerText = data.text;
+                
+                card.addEventListener('click', onCardClick);
+                gameBoard.appendChild(card);
+            });
+        }
+
+        function onStartClick() {
+            if (gameState !== 'IDLE') return;
+            gameState = 'MEMORIZE';
+            startBtn.disabled = true;
+            startBtn.style.backgroundColor = "#ccc";
+
+            renderBoard(true); 
+            
+            let countdown = 10;
+            startBtn.innerText = `외우세요! (${countdown})`;
+
+            const countInterval = setInterval(() => {
+                countdown--;
+                startBtn.innerText = `외우세요! (${countdown})`;
+                if (countdown <= 0) {
+                    clearInterval(countInterval);
+                    startGameLoop();
+                }
+            }, 1000);
+        }
+
+        function startGameLoop() {
+            gameState = 'PLAYING';
+            startBtn.innerText = "진행 중... (제한시간 4분)";
+            startBtn.style.backgroundColor = "#4CAF50";
+            
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => card.classList.remove('flipped'));
+
+            time = 0;
+            timerElement.innerText = "0";
+            
+            timerInterval = setInterval(() => {
+                time++;
+                timerElement.innerText = time;
+
+                if (time >= TIME_LIMIT) {
+                    gameOver(false);
+                }
+            }, 1000);
+        }
+
+        function onCardClick() {
+            if (gameState !== 'PLAYING' || this.classList.contains('flipped') || this.classList.contains('matched')) return;
+
+            if (flippedCards.length < 2) {
+                this.classList.add('flipped');
+                flippedCards.push(this);
+                if (flippedCards.length === 2) {
+                    checkMatch();
+                }
+            }
+        }
+
+        function checkMatch() {
+            const card1 = flippedCards[0];
+            const card2 = flippedCards[1];
+
+            if (card1.dataset.pairId === card2.dataset.pairId) {
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedCount++;
+                flippedCards = [];
+
+                if (matchedCount === totalPairs) {
+                    gameOver(true); 
+                }
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                }, 1000);
+            }
+        }
+
+        function gameOver(isSuccess) {
+            clearInterval(timerInterval);
+            gameState = 'IDLE';
+            
+            resultScreen.classList.remove('hidden');
+            finalTimeSpan.innerText = time;
+
+            if (isSuccess) {
+                resultTitle.innerText = "🎉 참 잘했어요! 🎉";
+                resultTitle.style.color = "#FF9800";
+                resultMsg.innerText = "성공! 걸린 시간:";
+            } else {
+                resultTitle.innerText = "⏰ 시간 초과! ⏰";
+                resultTitle.style.color = "#F44336"; 
+                resultMsg.innerText = "아쉬워요! 다음엔 더 빠르게!";
+            }
+        }
+
+        easyBtn.addEventListener('click', () => setMode(4));
+        hardBtn.addEventListener('click', () => setMode(6));
+        startBtn.addEventListener('click', onStartClick);
+
+        topicFairyBtn.addEventListener('click', () => setTopic('fairy'));
+        topicWorldBtn.addEventListener('click', () => setTopic('world'));
+        topicProverbBtn.addEventListener('click', () => setTopic('proverb'));
+        topicHistoryBtn.addEventListener('click', () => setTopic('history')); 
+
+        restartBtn.addEventListener('click', () => {
+            resultScreen.classList.add('hidden');
+            init(); 
+        });
+
+        init();
+        // --- game.js 내용 끝 ---
+    </script>
+</body>
+</html>
